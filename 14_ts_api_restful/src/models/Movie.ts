@@ -6,7 +6,7 @@ const movieSchema = new Schema(
     rating: { type: Number },
     description: { type: String },
     director: { type: String },
-    stars: { type: Array },
+    stars: { type: [String] },
     poster: { type: String },
   },
   {

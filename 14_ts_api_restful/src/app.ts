@@ -1,35 +1,27 @@
-// ENV Variables
-require("dotenv").config();
-
-import express from "express";
+import express, {Request, Response, NextFunction} from "express";
 import config from "config";
-
-// DB
 import db from "../config/db";
-
-// Routes
 import router from "./router";
 
-// Logger
-import Logger from "../config/logger";
-
-// Middlewares
-import morganMiddleware from "./middleware/morganMiddleware";
-
-const port = config.get<number>("port");
-
-const app = express();
-
-// JSON Req and Res
-app.use(express.json());
-
-// Morgan
-app.use(morganMiddleware);
-
-app.use("/api/", router);
-
-app.listen(port, async () => {
-  await db();
-
-  Logger.info(`App rodando na porta: ${port}`);
-});
+export function createApp() {
+  const app = express();
+  app.disable("x-powered-by");
+  app.use(express.json({limit:"64kb"}));
+  app.use("/api/",router);
+  app.use((err:{status?:number}, _req:Request,res:Response,_next:NextFunction) => {
+    if(err.status===413) return res.status(413).json({error:"Corpo muito grande"});
+    if(err.status===400) return res.status(400).json({error:"Corpo inválido"});
+    return res.status(500).json({error:"Falha interna"});
+  });
+  return app;
+}
+if(require.main===module) {
+  require("dotenv").config();
+  const port = Number(process.env.PORT || config.get<number>("port"));
+  db().then(() => {
+    createApp().listen(port, process.env.HOST || "127.0.0.1", () => console.log("API iniciada"));
+  }).catch(() => {
+    console.error("Falha ao iniciar: verifique MONGODB_URI");
+    process.exitCode=1;
+  });
+}

@@ -1,20 +1,7 @@
 import mongoose from "mongoose";
-import config from "config";
 
-// Logger
-import Logger from "../config/logger";
-
-async function connect() {
-  const dbUri = config.get<string>("dbUri");
-
-  try {
-    await mongoose.connect(dbUri);
-    Logger.info("DB Connected");
-  } catch (e) {
-    Logger.error(`Could not connect to db`);
-    Logger.error(`Error: ${e}`);
-    process.exit(1);
-  }
+export default async function connect() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error("Configure MONGODB_URI");
+  await mongoose.connect(uri);
 }
-
-export default connect;

@@ -9,7 +9,7 @@ import {
 
 // validations
 import { validate } from "./middleware/handleValidations";
-import { movieCreateValidation } from "./middleware/movieValidations";
+import { movieCreateValidation, movieIdValidation } from "./middleware/movieValidations";
 
 const router = Router();
 
@@ -18,7 +18,7 @@ export default router
     res.status(200).send("API Working");
   })
   .post("/movie", movieCreateValidation(), validate, createMovie)
-  .get("/movie/:id", findMovieById)
+  .get("/movie/:id", movieIdValidation(), validate, findMovieById)
   .get("/movie", getAllMovies)
-  .delete("/movie/:id", removeMovie)
-  .patch("/movie/:id", movieCreateValidation(), validate, updateMovie);
+  .delete("/movie/:id", movieIdValidation(), validate, removeMovie)
+  .patch("/movie/:id", movieIdValidation(), movieCreateValidation(), validate, updateMovie);

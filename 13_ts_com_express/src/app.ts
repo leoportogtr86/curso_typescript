@@ -7,7 +7,8 @@ import express, { NextFunction, Request, Response } from "express";
 const app = express();
 
 // 3 - rota com POST
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(express.json({ limit: "64kb" }));
 
 // 11 - middleware para todas as rotas
 function showPath(req: Request, res: Response, next: NextFunction) {
@@ -23,7 +24,7 @@ app.get("/", (req, res) => {
 
 // 3 - rota com POST
 app.post("/api/product", (req, res) => {
-  console.log(req.body);
+  // Do not log raw request bodies.
 
   return res.send("Produto cadastrado!");
 });
@@ -35,6 +36,7 @@ app.all("/api/product/check", (req, res) => {
   } else if (req.method === "GET") {
     return res.send("Leu algo!");
   }
+  return res.sendStatus(405);
 });
 
 // 5 - interfaces do express
@@ -71,7 +73,7 @@ app.get("/api/product/:id/review/:reviewId", (req: Request, res: Response) => {
   const productId = req.params.id;
   const reviewId = req.params.reviewId;
 
-  return res.send(`Acessando a review ${reviewId} do produto ${productId}!`);
+  return res.type("text/plain").send(`Acessando a review ${reviewId} do produto ${productId}!`);
 });
 
 // 9 - router handle
@@ -89,7 +91,7 @@ function someMiddleware(req: Request, res: Response, next: NextFunction) {
     console.log("Pode seguir!");
     next();
   } else {
-    console.log("Não pode seguir");
+    res.status(403).json({ msg: "Acesso negado" });
   }
 }
 
@@ -122,10 +124,16 @@ app.get("/api/error", (req: Request, res: Response) => {
   } catch (e: any) {
     res.statusCode = 500;
 
-    res.status(500).json({ msg: e.message });
+    res.status(500).json({ msg: "Falha interna" });
   }
 });
 
-app.listen(3000, () => {
+app.use((err: {status?:number}, _req: Request, res: Response, _next: NextFunction) => {
+  if (err.status === 413) return res.status(413).json({msg: "Corpo muito grande"});
+  if (err.status === 400) return res.status(400).json({msg: "Corpo inválido"});
+  return res.status(500).json({msg: "Falha interna"});
+});
+export { app };
+if (require.main === module) app.listen(Number(process.env.PORT || 3000), process.env.HOST || "127.0.0.1", () => {
   console.log("Aplicação TS + Express funcionando!");
 });

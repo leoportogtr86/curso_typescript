@@ -1,0 +1,52 @@
+name: Testes de subprojetos TypeScript
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [13_ts_com_express, 14_ts_api_restful]
+    services:
+      mongo:
+        image: mongo:8.0.40
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /13_ts_com_express/package.json
+            /13_ts_com_express/package-lock.json
+            /13_ts_com_express/tsconfig.json
+            /13_ts_com_express/security.test.cjs
+            /13_ts_com_express/src/
+            /14_ts_api_restful/package.json
+            /14_ts_api_restful/package-lock.json
+            /14_ts_api_restful/tsconfig.json
+            /14_ts_api_restful/security.test.cjs
+            /14_ts_api_restful/config/
+            /14_ts_api_restful/src/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: ${{ matrix.project }}
+      - run: npm run typecheck
+        working-directory: ${{ matrix.project }}
+      - run: npm test
+        working-directory: ${{ matrix.project }}
+        env:
+          MONGO_TEST_DISPOSABLE: "1"
+          MONGO_TEST_URI: mongodb://127.0.0.1:27017/security_fixture_${{ github.run_id }}

@@ -1,23 +1,17 @@
-import { body } from "express-validator";
-
-export const movieCreateValidation = () => {
-  return [
-    body("title")
-      .isString()
-      .withMessage("O título é obrigatório.")
-      .isLength({ min: 5 })
-      .withMessage("O título precisa ter no mínimo 5 caracteres."),
-    body("rating")
-      .isNumeric()
-      .withMessage("A nota precisa ser um número.")
-      .custom((value: number) => {
-        if (value < 0 || value > 10) {
-          throw new Error("A nota precisa ser de 0 a 10.");
-        }
-        return true;
-      }),
-    body("description").isString().withMessage("A descrição é obrigatória."),
-    body("director").isString().withMessage("O nome do diretor é obrigatório."),
-    body("poster").isURL().withMessage("A imagem precisa ser uma URL."),
-  ];
-};
+import {body, param} from "express-validator";
+export const movieIdValidation = () => param("id").isMongoId().withMessage("ID inválido");
+export const movieCreateValidation = () => [
+  body().custom(value => {
+    if (!value || typeof value !== "object" || Array.isArray(value) ||
+        Object.keys(value).some(k=>!["title","rating","description","director","stars","poster"].includes(k)))
+      throw new Error("Campos inválidos");
+    return true;
+  }),
+  body("title").isString().isLength({min:5,max:200}),
+  body("rating").isFloat({min:0,max:10}).toFloat(),
+  body("description").isString().isLength({min:1,max:4000}),
+  body("director").isString().isLength({min:1,max:200}),
+  body("stars").optional().isArray({max:50}),
+  body("stars.*").optional().isString().isLength({max:200}),
+  body("poster").isURL({protocols:["http","https"],require_protocol:true}).isLength({max:2000})
+];
